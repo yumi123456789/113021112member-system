@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>會員名錄系統</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f5f1e8;
+      --paper-card: #fffdf9;
+      --paper-sub: #efe9dc;
+      --border: #d9d0c1;
+      --ink: #221f1a;
+      --muted: #6b6256;
+      --forest: #1e4d3b;
+      --forest-dark: #15382b;
+      --ochre: #c6923a;
+      --rust: #b54332;
+      --rust-dark: #943325;
+    }
+
+    body {
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--paper);
+      background-image: radial-gradient(#d8cfbe 0.85px, transparent 0.85px);
+      background-size: 20px 20px;
+      color: var(--ink);
+    }
+
+    .font-serif-tc {
+      font-family: "Noto Serif TC", Georgia, serif;
+    }
+
+    .font-mono-code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .paper-card {
+      background-color: var(--paper-card);
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 30px -18px rgba(34, 31, 26, 0.25);
+    }
+
+    .forest-btn {
+      background-color: var(--forest);
+      color: #fffdf9;
+    }
+    .forest-btn:hover {
+      background-color: var(--forest-dark);
+    }
+
+    .rust-btn {
+      background-color: var(--rust);
+      color: #fffdf9;
+    }
+    .rust-btn:hover {
+      background-color: var(--rust-dark);
+    }
+
+    .pass-card {
+      background: linear-gradient(135deg, #1e4d3b 0%, #16392c 62%, #112a21 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .pass-card::after {
+      content: "";
+      position: absolute;
+      inset: -40% -20% auto auto;
+      width: 240px;
+      height: 240px;
+      border-radius: 9999px;
+      border: 1px solid rgba(198, 146, 58, 0.28);
+      pointer-events: none;
+    }
+    .pass-card::before {
+      content: "";
+      position: absolute;
+      inset: auto auto -45% -15%;
+      width: 200px;
+      height: 200px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(198, 146, 58, 0.16) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .input-editorial {
+      background-color: #fffdf9;
+      border: 1px solid #cfc4b2;
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-editorial:focus {
+      outline: none;
+      border-color: var(--forest);
+      box-shadow: 0 0 0 3px rgba(30, 77, 59, 0.14);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-backdrop {
+      background-color: rgba(34, 31, 26, 0.55);
+      backdrop-filter: blur(3px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-[#fffdf9]/95 backdrop-blur border-b border-[#d9d0c1] sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-md bg-[#1e4d3b] text-[#f5f1e8] flex items-center justify-center shrink-0 border border-[#c6923a]/60">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h7m9-4a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif-tc text-base sm:text-lg font-bold tracking-wide text-[#221f1a] truncate">會員名錄系統</h1>
+          <p class="font-mono-code text-[10px] tracking-[0.18em] text-[#6b6256] uppercase hidden sm:block">Member Directory &middot; Archive</p>
+        </div>
+      </div>
+
+      <div id="nav-user-area" class="flex items-center gap-2 sm:gap-3 shrink-0"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-7 sm:py-12">
+
+    <!-- =========================================================
+         VIEW 1: AUTHENTICATION (SPLIT EDITORIAL LAYOUT)
+         ========================================================= -->
+    <section id="view-auth" class="fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- Left Column: Brand & Tactile Member Card Preview -->
+        <div class="lg:col-span-5 space-y-5 order-2 lg:order-1">
+          <div class="space-y-2.5 hidden lg:block">
+            <span class="inline-flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-[0.2em] text-[#1e4d3b]">
+              <span class="w-6 h-px bg-[#c6923a]"></span>
+              Member Access Desk
+            </span>
+            <h2 class="font-serif-tc text-3xl font-bold text-[#221f1a] leading-snug">
+              簡潔、安靜且可靠的<br />個人會員與管理名錄
+            </h2>
+            <p class="text-sm text-[#6b6256] leading-relaxed">
+              支援一般會員註冊、登入、資料編輯與帳號註銷，並提供管理者名錄檢視與關鍵字檢索（系統預設排除密碼欄位比對）。
+            </p>
+          </div>
+
+          <!-- Decorative Member Card Preview -->
+          <div class="pass-card rounded-2xl p-5 sm:p-6 text-[#f5f1e8] shadow-lg">
+            <div class="flex items-center justify-between border-b border-[#c6923a]/35 pb-3 mb-5">
+              <span class="font-mono-code text-[11px] tracking-[0.22em] text-[#e7d6b5] uppercase">Member Pass</span>
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#c6923a]"></span>
+            </div>
+            <div class="space-y-1">
+              <div class="text-xs text-[#c7d7d0]">預設測試名錄</div>
+              <div class="font-serif-tc text-xl font-bold tracking-wide">林冠宇 / 陳怡君</div>
+            </div>
+            <div class="mt-6 flex items-end justify-between text-[11px] font-mono-code text-[#c7d7d0]">
+              <div>
+                <div class="text-[#e7d6b5]/80 text-[10px]">STORAGE</div>
+                <div>LOCAL ARCHIVE</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[#e7d6b5]/80 text-[10px]">ADMIN ID</div>
+                <div>113021112</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Auth Card -->
+        <div class="lg:col-span-7 order-1 lg:order-2">
+          <div class="paper-card rounded-2xl overflow-hidden max-w-lg mx-auto lg:mx-0 lg:ml-auto w-full">
+            <!-- Auth Tabs -->
+            <div class="grid grid-cols-3 border-b border-[#d9d0c1] bg-[#efe9dc]" role="tablist">
+              <button type="button" id="tab-member-login" class="auth-tab py-3.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap px-2">
+                會員登入
+              </button>
+              <button type="button" id="tab-member-register" class="auth-tab py-3.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap px-2">
+                會員註冊
+              </button>
+              <button type="button" id="tab-admin-login" class="auth-tab py-3.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap px-2">
+                管理者登入
+              </button>
+            </div>
+
+            <div class="p-6 sm:p-8">
+              <!-- Member Login Form -->
+              <form id="form-member-login" class="space-y-4">
+                <div class="pb-1">
+                  <h2 class="font-serif-tc text-xl font-bold text-[#221f1a]">一般會員登入</h2>
+                  <p class="text-xs text-[#6b6256] mt-1">進入個人會員卡頁面，可修改或註銷自己的帳號</p>
+                </div>
+                <div id="err-member-login" class="hidden rounded-lg bg-[#faebe8] border border-[#e2b3aa] text-[#943325] text-sm px-3.5 py-2.5"></div>
+                <div>
+                  <label for="login-username" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員帳號</label>
+                  <input id="login-username" type="text" autocomplete="username" required placeholder="請輸入會員帳號"
+                    class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+                </div>
+                <div>
+                  <label for="login-password" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員密碼</label>
+                  <div class="relative">
+                    <input id="login-password" type="password" autocomplete="current-password" required placeholder="請輸入密碼"
+                      class="input-editorial w-full rounded-lg px-3.5 py-2.5 pr-10 text-sm font-mono-code" />
+                    <button type="button" data-toggle-pw="login-password" class="toggle-pw-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6b6256] hover:text-[#221f1a] p-1" aria-label="顯示或隱藏密碼">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" class="forest-btn w-full rounded-lg font-semibold py-2.5 text-sm transition-colors">
+                  登入會員系統
+                </button>
+
+                <div class="pt-4 border-t border-[#e5decf]">
+                  <p class="text-[11px] font-medium text-[#6b6256] mb-2">快速填入系統預設帳號：</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button type="button" data-fill-login="linyu_0823" class="text-left rounded-lg border border-[#d9d0c1] bg-[#f8f4ec] hover:border-[#1e4d3b] hover:bg-[#eef4f1] px-3.5 py-2.5 transition-colors">
+                      <div class="text-xs font-semibold text-[#221f1a]">林冠宇</div>
+                      <div class="text-[11px] text-[#6b6256] font-mono-code">linyu_0823</div>
+                    </button>
+                    <button type="button" data-fill-login="yijun_0823" class="text-left rounded-lg border border-[#d9d0c1] bg-[#f8f4ec] hover:border-[#1e4d3b] hover:bg-[#eef4f1] px-3.5 py-2.5 transition-colors">
+                      <div class="text-xs font-semibold text-[#221f1a]">陳怡君</div>
+                      <div class="text-[11px] text-[#6b6256] font-mono-code">yijun_0823</div>
+                    </button>
+                  </div>
+                </div>
+              </form>
+
+              <!-- Member Register Form -->
+              <form id="form-member-register" class="hidden space-y-4">
+                <div class="pb-1">
+                  <h2 class="font-serif-tc text-xl font-bold text-[#221f1a]">一般會員註冊</h2>
+                  <p class="text-xs text-[#6b6256] mt-1">登記四項基本欄位即可建立新會員資料</p>
+                </div>
+                <div id="err-member-register" class="hidden rounded-lg bg-[#faebe8] border border-[#e2b3aa] text-[#943325] text-sm px-3.5 py-2.5"></div>
+                <div>
+                  <label for="reg-username" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員帳號</label>
+                  <input id="reg-username" type="text" required placeholder="例如：yumin_1024"
+                    class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+                </div>
+                <div>
+                  <label for="reg-name" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員姓名</label>
+                  <input id="reg-name" type="text" required placeholder="請輸入真實姓名"
+                    class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm" />
+                </div>
+                <div>
+                  <label for="reg-password" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員密碼</label>
+                  <div class="relative">
+                    <input id="reg-password" type="password" required placeholder="請設定密碼"
+                      class="input-editorial w-full rounded-lg px-3.5 py-2.5 pr-10 text-sm font-mono-code" />
+                    <button type="button" data-toggle-pw="reg-password" class="toggle-pw-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6b6256] hover:text-[#221f1a] p-1" aria-label="顯示或隱藏密碼">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label for="reg-phone" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員連絡電話</label>
+                  <input id="reg-phone" type="tel" required placeholder="例如：0912-345-678"
+                    class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-[#c6923a] hover:bg-[#ad7d2c] text-[#221f1a] font-bold py-2.5 text-sm transition-colors">
+                  建立會員帳號
+                </button>
+              </form>
+
+              <!-- Admin Login Form -->
+              <form id="form-admin-login" class="hidden space-y-4">
+                <div class="pb-1">
+                  <h2 class="font-serif-tc text-xl font-bold text-[#221f1a]">管理者登入</h2>
+                  <p class="text-xs text-[#6b6256] mt-1">進入名錄管理後台，可查詢、編輯或刪除會員資料</p>
+                </div>
+                <div id="err-admin-login" class="hidden rounded-lg bg-[#faebe8] border border-[#e2b3aa] text-[#943325] text-sm px-3.5 py-2.5"></div>
+                <div>
+                  <label for="admin-username" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">管理者帳號（學號）</label>
+                  <input id="admin-username" type="text" required placeholder="請輸入管理者學號"
+                    class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+                </div>
+                <div>
+                  <label for="admin-password" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">管理者密碼（學號）</label>
+                  <div class="relative">
+                    <input id="admin-password" type="password" required placeholder="請輸入管理者密碼"
+                      class="input-editorial w-full rounded-lg px-3.5 py-2.5 pr-10 text-sm font-mono-code" />
+                    <button type="button" data-toggle-pw="admin-password" class="toggle-pw-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6b6256] hover:text-[#221f1a] p-1" aria-label="顯示或隱藏密碼">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" class="w-full rounded-lg bg-[#221f1a] hover:bg-[#3a342c] text-[#f5f1e8] font-semibold py-2.5 text-sm transition-colors">
+                  進入管理後台
+                </button>
+
+                <div class="rounded-lg bg-[#efe9dc] border border-[#d9d0c1] px-3.5 py-2.5 text-xs text-[#4f473c] leading-relaxed">
+                  預設管理者帳號與密碼皆為學號 <code id="admin-hint-id" class="font-mono-code font-semibold text-[#1e4d3b] bg-[#fffdf9] px-1.5 py-0.5 rounded border border-[#d9d0c1]"></code>。
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <p class="text-center lg:text-right text-[11px] text-[#84796a] mt-3.5 font-mono-code">
+            資料儲存於瀏覽器 LocalStorage &middot; 關閉分頁仍會保留
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: MEMBER DASHBOARD
+         ========================================================= -->
+    <section id="view-member" class="hidden max-w-3xl mx-auto space-y-6 fade-in">
+      <!-- Digital Member Pass Card -->
+      <div class="pass-card rounded-2xl p-6 sm:p-8 text-[#f5f1e8] shadow-lg">
+        <div class="flex flex-wrap items-start justify-between gap-4 border-b border-[#c6923a]/35 pb-5">
+          <div>
+            <span class="font-mono-code text-[11px] tracking-[0.22em] text-[#e7d6b5] uppercase">Member Pass &middot; 一般會員</span>
+            <h2 id="member-welcome-name" class="font-serif-tc text-2xl sm:text-3xl font-bold mt-1.5">歡迎回來</h2>
+          </div>
+          <div class="w-12 h-12 rounded-full bg-[#c6923a]/20 border border-[#c6923a]/60 flex items-center justify-center font-serif-tc text-xl font-bold text-[#f0dfbd]" id="member-avatar-initial"></div>
+        </div>
+
+        <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 pt-5">
+          <div>
+            <dt class="font-mono-code text-[10px] tracking-[0.16em] text-[#b9cdc4] uppercase">帳號 Username</dt>
+            <dd id="profile-username" class="font-mono-code text-sm font-semibold text-white mt-1 break-all"></dd>
+          </div>
+          <div>
+            <dt class="font-mono-code text-[10px] tracking-[0.16em] text-[#b9cdc4] uppercase">姓名 Name</dt>
+            <dd id="profile-name" class="text-sm font-semibold text-white mt-1"></dd>
+          </div>
+          <div>
+            <dt class="font-mono-code text-[10px] tracking-[0.16em] text-[#b9cdc4] uppercase">密碼 Password</dt>
+            <dd class="flex items-center gap-2 mt-1">
+              <span id="profile-password" class="font-mono-code text-sm font-semibold text-white break-all"></span>
+              <button type="button" id="btn-toggle-profile-pw" class="text-[11px] text-[#e7d6b5] hover:text-white underline underline-offset-2 shrink-0">
+                顯示
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt class="font-mono-code text-[10px] tracking-[0.16em] text-[#b9cdc4] uppercase">電話 Phone</dt>
+            <dd id="profile-phone" class="font-mono-code text-sm font-semibold text-white mt-1"></dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Edit Self Profile Card -->
+      <div class="paper-card rounded-2xl p-6 sm:p-8">
+        <div class="flex items-baseline justify-between flex-wrap gap-2 border-b border-[#e5decf] pb-4 mb-5">
+          <div>
+            <h3 class="font-serif-tc text-lg font-bold text-[#221f1a]">更新個人資料</h3>
+            <p class="text-xs text-[#6b6256] mt-0.5">可修改帳號、姓名、密碼與連絡電話；若新帳號與他人重複將自動攔截。</p>
+          </div>
+        </div>
+
+        <div id="err-member-edit" class="hidden mb-4 rounded-lg bg-[#faebe8] border border-[#e2b3aa] text-[#943325] text-sm px-3.5 py-2.5"></div>
+
+        <form id="form-member-edit" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="edit-self-username" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員帳號</label>
+            <input id="edit-self-username" type="text" required
+              class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+          </div>
+          <div>
+            <label for="edit-self-name" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員姓名</label>
+            <input id="edit-self-name" type="text" required
+              class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="edit-self-password" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員密碼</label>
+            <div class="relative">
+              <input id="edit-self-password" type="password" required
+                class="input-editorial w-full rounded-lg px-3.5 py-2.5 pr-10 text-sm font-mono-code" />
+              <button type="button" data-toggle-pw="edit-self-password" class="toggle-pw-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6b6256] hover:text-[#221f1a] p-1" aria-label="顯示或隱藏密碼">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="edit-self-phone" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員連絡電話</label>
+            <input id="edit-self-phone" type="tel" required
+              class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+          </div>
+          <div class="sm:col-span-2 flex justify-end pt-2">
+            <button type="submit" class="forest-btn rounded-lg font-semibold px-6 py-2.5 text-sm transition-colors">
+              儲存變更
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Danger Zone: Delete Own Account -->
+      <div class="rounded-2xl bg-[#fbf3f1] border border-[#e3c3bc] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="font-serif-tc text-base font-bold text-[#943325]">註銷並刪除我的帳號</h3>
+          <p class="text-xs text-[#6b5550] mt-0.5">刪除前系統會再次確認；執行後資料將永久移除並立即登出。</p>
+        </div>
+        <button type="button" id="btn-delete-self" class="rust-btn rounded-lg font-semibold px-4 py-2.5 text-sm transition-colors shrink-0">
+          刪除帳號
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: ADMIN DASHBOARD
+         ========================================================= -->
+    <section id="view-admin" class="hidden space-y-6 fade-in">
+      <!-- Header & Stats -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#d9d0c1] pb-5">
+        <div>
+          <span class="inline-flex items-center gap-2 font-mono-code text-[11px] uppercase tracking-[0.2em] text-[#1e4d3b] mb-1">
+            <span class="w-5 h-px bg-[#c6923a]"></span>
+            Admin Console
+          </span>
+          <h2 class="font-serif-tc text-2xl sm:text-3xl font-bold text-[#221f1a]">一般會員名錄總覽</h2>
+          <p class="text-xs sm:text-sm text-[#6b6256] mt-1">
+            檢視、修改或刪除所有會員資料，並支援關鍵字查詢（不含密碼）
+          </p>
+        </div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="paper-card rounded-xl px-4 py-2 text-center">
+            <div class="font-mono-code text-[10px] tracking-[0.14em] text-[#6b6256] uppercase">Total</div>
+            <div id="admin-total-count" class="font-serif-tc text-xl font-bold text-[#1e4d3b] leading-tight">0</div>
+          </div>
+          <button type="button" id="btn-reset-defaults" class="rounded-xl bg-[#fffdf9] hover:bg-[#efe9dc] border border-[#cfc4b2] text-[#4f473c] text-xs font-semibold px-3.5 py-2.5 transition-colors">
+            還原預設資料
+          </button>
+        </div>
+      </div>
+
+      <!-- Keyword Search Bar -->
+      <div class="paper-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-[#6b6256] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+            </svg>
+            <input id="admin-search-input" type="text" placeholder="輸入關鍵字查詢（會員帳號、姓名、連絡電話）"
+              class="input-editorial w-full rounded-lg pl-10 pr-16 py-2.5 text-sm" />
+            <button type="button" id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-[#6b6256] hover:text-[#221f1a] px-2 py-1 rounded">
+              清除
+            </button>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2.5 text-xs text-[#6b6256] shrink-0">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#efe9dc] border border-[#d9d0c1] text-[#4f473c] px-3 py-1 font-medium">
+              <svg class="w-3.5 h-3.5 text-[#1e4d3b]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              不搜尋密碼
+            </span>
+            <span id="admin-filtered-count" class="font-mono-code font-medium text-[#221f1a]"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Members Table Card -->
+      <div class="paper-card rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[640px]">
+            <thead>
+              <tr class="bg-[#1e4d3b] text-[#f5f1e8] text-xs font-semibold tracking-wider">
+                <th class="px-5 py-3.5 font-mono-code">NO.</th>
+                <th class="px-5 py-3.5">會員帳號</th>
+                <th class="px-5 py-3.5">會員姓名</th>
+                <th class="px-5 py-3.5">會員密碼</th>
+                <th class="px-5 py-3.5">會員連絡電話</th>
+                <th class="px-5 py-3.5 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-members-tbody" class="divide-y divide-[#e8e1d3] text-sm"></tbody>
+          </table>
+        </div>
+        <div id="admin-empty-state" class="hidden py-14 px-4 text-center">
+          <p class="font-serif-tc text-base font-bold text-[#4f473c]">找不到符合條件的會員紀錄</p>
+          <p class="text-xs text-[#6b6256] mt-1">請嘗試更換關鍵字（系統不會比對密碼欄位）</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       MODAL: ADMIN EDIT MEMBER
+       ========================================================= -->
+  <div id="modal-edit-member" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 modal-backdrop">
+    <div class="paper-card rounded-2xl max-w-md w-full overflow-hidden fade-in">
+      <div class="px-6 py-4 bg-[#efe9dc] border-b border-[#d9d0c1] flex items-center justify-between">
+        <h3 class="font-serif-tc text-lg font-bold text-[#221f1a]">編輯會員資料</h3>
+        <button type="button" id="btn-close-edit-modal" class="text-[#6b6256] hover:text-[#221f1a] p-1 rounded-lg" aria-label="關閉">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="form-admin-edit" class="p-6 space-y-4">
+        <div id="err-admin-edit" class="hidden rounded-lg bg-[#faebe8] border border-[#e2b3aa] text-[#943325] text-sm px-3.5 py-2.5"></div>
+        <div>
+          <label for="admin-edit-username" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員帳號</label>
+          <input id="admin-edit-username" type="text" required
+            class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+        </div>
+        <div>
+          <label for="admin-edit-name" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員姓名</label>
+          <input id="admin-edit-name" type="text" required
+            class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="admin-edit-password" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員密碼</label>
+          <div class="relative">
+            <input id="admin-edit-password" type="password" required
+              class="input-editorial w-full rounded-lg px-3.5 py-2.5 pr-10 text-sm font-mono-code" />
+            <button type="button" data-toggle-pw="admin-edit-password" class="toggle-pw-btn absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6b6256] hover:text-[#221f1a] p-1" aria-label="顯示或隱藏密碼">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label for="admin-edit-phone" class="block text-xs font-semibold tracking-wide text-[#4f473c] mb-1.5">會員連絡電話</label>
+          <input id="admin-edit-phone" type="tel" required
+            class="input-editorial w-full rounded-lg px-3.5 py-2.5 text-sm font-mono-code" />
+        </div>
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" id="btn-cancel-edit-modal" class="rounded-lg border border-[#cfc4b2] bg-[#fffdf9] hover:bg-[#efe9dc] text-[#4f473c] font-medium px-4 py-2 text-sm">
+            取消
+          </button>
+          <button type="submit" class="forest-btn rounded-lg font-semibold px-4 py-2 text-sm">
+            儲存修改
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL: CONFIRMATION (DELETE MEMBER / DELETE SELF / RESET)
+       ========================================================= -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+    <div class="paper-card rounded-2xl max-w-sm w-full p-6 fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-[#faebe8] border border-[#e2b3aa] text-[#b54332] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h3 id="confirm-title" class="font-serif-tc text-base font-bold text-[#221f1a]">再次確認</h3>
+          <p id="confirm-message" class="text-sm text-[#6b6256] mt-1 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2.5 mt-6">
+        <button type="button" id="btn-confirm-cancel" class="rounded-lg border border-[#cfc4b2] bg-[#fffdf9] hover:bg-[#efe9dc] text-[#4f473c] font-medium px-4 py-2 text-sm">
+          取消
+        </button>
+        <button type="button" id="btn-confirm-ok" class="rust-btn rounded-lg font-semibold px-4 py-2 text-sm">
+          確定刪除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="py-6 text-center font-mono-code text-[11px] text-[#84796a] tracking-wide">
+    MEMBER DIRECTORY SYSTEM &middot; LOCAL STORAGE ARCHIVE
+  </footer>
+
+  <script>
+    // ===========================================================
+    // 系統設定：管理者預設帳號與密碼（學號 113021112）
+    // ===========================================================
+    const DEFAULT_ADMIN_ID = "113021112";
+    const STORAGE_KEY_MEMBERS = "au_member_system_members_v1";
+    const STORAGE_KEY_SESSION = "au_member_system_session_v1";
+
+    // 系統預設的 2 筆一般會員資料
+    const DEFAULT_MEMBERS = [
+      {
+        id: "preset-1",
+        username: "linyu_0823",
+        name: "林冠宇",
+        password: "3280_uynil",
+        phone: "0912-345-678"
+      },
+      {
+        id: "preset-2",
+        username: "yijun_0823",
+        name: "陳怡君",
+        password: "3280_uynil",
+        phone: "0923-456-789"
+      }
+    ];
+
+    // 記憶體備援（防止部分沙盒封鎖 localStorage）
+    let memoryFallbackMembers = null;
+    let memoryFallbackSession = null;
+
+    // UI 狀態
+    let authTab = "member-login"; // 'member-login' | 'member-register' | 'admin-login'
+    let showProfilePassword = false;
+    let adminSearchKeyword = "";
+    let adminVisiblePasswordIds = new Set();
+    let editingMemberId = null;
+    let confirmCallback = null;
+
+    // ===========================================================
+    // Storage 工具（含 try/catch 保護）
+    // ===========================================================
+    function readStorage(key) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        if (key === STORAGE_KEY_MEMBERS) return memoryFallbackMembers;
+        if (key === STORAGE_KEY_SESSION) return memoryFallbackSession;
+        return null;
+      }
+    }
+
+    function writeStorage(key, value) {
+      try {
+        if (value === null) {
+          window.localStorage.removeItem(key);
+        } else {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        }
+      } catch (e) {
+        if (key === STORAGE_KEY_MEMBERS) memoryFallbackMembers = value;
+        if (key === STORAGE_KEY_SESSION) memoryFallbackSession = value;
+      }
+    }
+
+    function getMembers() {
+      let data = readStorage(STORAGE_KEY_MEMBERS);
+      if (!Array.isArray(data)) {
+        data = DEFAULT_MEMBERS.map((m) => ({ ...m }));
+        saveMembers(data);
+      }
+      return data;
+    }
+
+    function saveMembers(members) {
+      writeStorage(STORAGE_KEY_MEMBERS, members);
+    }
+
+    function getSession() {
+      return readStorage(STORAGE_KEY_SESSION);
+    }
+
+    function saveSession(session) {
+      writeStorage(STORAGE_KEY_SESSION, session);
+    }
+
+    function generateId() {
+      return "m-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ===========================================================
+    // 通知與確認視窗
+    // ===========================================================
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const styles =
+        type === "error"
+          ? "bg-[#b54332] text-[#fffdf9]"
+          : type === "info"
+          ? "bg-[#221f1a] text-[#f5f1e8]"
+          : "bg-[#1e4d3b] text-[#fffdf9]";
+      toast.className = `pointer-events-auto rounded-xl px-4 py-3 text-sm font-medium shadow-lg fade-in border border-white/10 ${styles}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.25s ease";
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
+
+    function showError(elementId, message) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = message;
+      el.classList.remove("hidden");
+    }
+
+    function hideError(elementId) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = "";
+      el.classList.add("hidden");
+    }
+
+    function openConfirmModal(title, message, okLabel, onConfirm) {
+      document.getElementById("confirm-title").textContent = title;
+      document.getElementById("confirm-message").textContent = message;
+      document.getElementById("btn-confirm-ok").textContent = okLabel || "確定";
+      confirmCallback = onConfirm;
+      document.getElementById("modal-confirm").classList.remove("hidden");
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      document.getElementById("modal-confirm").classList.add("hidden");
+    }
+
+    // ===========================================================
+    // 畫面切換與渲染
+    // ===========================================================
+    function render() {
+      const session = getSession();
+      const viewAuth = document.getElementById("view-auth");
+      const viewMember = document.getElementById("view-member");
+      const viewAdmin = document.getElementById("view-admin");
+      const navUserArea = document.getElementById("nav-user-area");
+
+      if (session && session.role === "member") {
+        const members = getMembers();
+        const me = members.find((m) => m.id === session.id);
+        if (!me) {
+          saveSession(null);
+          return render();
+        }
+        viewAuth.classList.add("hidden");
+        viewAdmin.classList.add("hidden");
+        viewMember.classList.remove("hidden");
+
+        navUserArea.innerHTML = `
+          <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-[#efe9dc] border border-[#d9d0c1] text-[#1e4d3b]">
+            ${escapeHtml(me.name)}（${escapeHtml(me.username)}）
+          </span>
+          <button type="button" id="btn-logout" class="rounded-lg border border-[#cfc4b2] bg-[#fffdf9] hover:bg-[#efe9dc] text-[#221f1a] text-xs sm:text-sm font-semibold px-3.5 py-1.5 transition-colors">
+            登出
+          </button>
+        `;
+        document.getElementById("btn-logout").addEventListener("click", handleLogout);
+        renderMemberView(me);
+        return;
+      }
+
+      if (session && session.role === "admin") {
+        viewAuth.classList.add("hidden");
+        viewMember.classList.add("hidden");
+        viewAdmin.classList.remove("hidden");
+
+        navUserArea.innerHTML = `
+          <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full font-mono-code text-xs font-semibold bg-[#221f1a] text-[#f5f1e8]">
+            ADMIN ${escapeHtml(DEFAULT_ADMIN_ID)}
+          </span>
+          <button type="button" id="btn-logout" class="rounded-lg border border-[#cfc4b2] bg-[#fffdf9] hover:bg-[#efe9dc] text-[#221f1a] text-xs sm:text-sm font-semibold px-3.5 py-1.5 transition-colors">
+            登出
+          </button>
+        `;
+        document.getElementById("btn-logout").addEventListener("click", handleLogout);
+        renderAdminView();
+        return;
+      }
+
+      viewMember.classList.add("hidden");
+      viewAdmin.classList.add("hidden");
+      viewAuth.classList.remove("hidden");
+      navUserArea.innerHTML = "";
+      renderAuthTabs();
+    }
+
+    function renderAuthTabs() {
+      const tabs = [
+        { id: "tab-member-login", form: "form-member-login", key: "member-login", activeClass: "border-[#1e4d3b] text-[#1e4d3b] bg-[#fffdf9]" },
+        { id: "tab-member-register", form: "form-member-register", key: "member-register", activeClass: "border-[#c6923a] text-[#8a601b] bg-[#fffdf9]" },
+        { id: "tab-admin-login", form: "form-admin-login", key: "admin-login", activeClass: "border-[#221f1a] text-[#221f1a] bg-[#fffdf9]" }
+      ];
+
+      tabs.forEach((t) => {
+        const btn = document.getElementById(t.id);
+        const form = document.getElementById(t.form);
+        if (authTab === t.key) {
+          btn.className = `auth-tab py-3.5 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap px-2 ${t.activeClass}`;
+          form.classList.remove("hidden");
+        } else {
+          btn.className = "auth-tab py-3.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-[#6b6256] hover:text-[#221f1a] transition-colors whitespace-nowrap px-2";
+          form.classList.add("hidden");
+        }
+      });
+
+      document.getElementById("admin-hint-id").textContent = DEFAULT_ADMIN_ID;
+    }
+
+    function renderMemberView(me) {
+      document.getElementById("member-welcome-name").textContent = `${me.name}`;
+      document.getElementById("member-avatar-initial").textContent = me.name ? me.name.slice(0, 1) : "會";
+      document.getElementById("profile-username").textContent = me.username;
+      document.getElementById("profile-name").textContent = me.name;
+      document.getElementById("profile-password").textContent = showProfilePassword
+        ? me.password
+        : "•".repeat(Math.max(me.password.length, 6));
+      document.getElementById("btn-toggle-profile-pw").textContent = showProfilePassword ? "隱藏" : "顯示";
+      document.getElementById("profile-phone").textContent = me.phone;
+
+      document.getElementById("edit-self-username").value = me.username;
+      document.getElementById("edit-self-name").value = me.name;
+      document.getElementById("edit-self-password").value = me.password;
+      document.getElementById("edit-self-phone").value = me.phone;
+    }
+
+    function renderAdminView() {
+      const members = getMembers();
+      const kw = adminSearchKeyword.trim().toLowerCase();
+
+      // 關鍵字查詢不得搜尋密碼，僅比對帳號、姓名、連絡電話
+      const filtered = kw
+        ? members.filter((m) =>
+            m.username.toLowerCase().includes(kw) ||
+            m.name.toLowerCase().includes(kw) ||
+            m.phone.toLowerCase().includes(kw)
+          )
+        : members;
+
+      document.getElementById("admin-total-count").textContent = members.length;
+      document.getElementById("admin-filtered-count").textContent = kw
+        ? `${filtered.length} / ${members.length}`
+        : `${members.length} 筆`;
+
+      const clearBtn = document.getElementById("btn-clear-search");
+      if (kw) {
+        clearBtn.classList.remove("hidden");
+      } else {
+        clearBtn.classList.add("hidden");
+      }
+
+      const tbody = document.getElementById("admin-members-tbody");
+      const emptyState = document.getElementById("admin-empty-state");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      tbody.innerHTML = filtered
+        .map((m, idx) => {
+          const isPwVisible = adminVisiblePasswordIds.has(m.id);
+          const pwDisplay = isPwVisible ? m.password : "•".repeat(Math.max(m.password.length, 6));
+          return `
+            <tr class="hover:bg-[#f7f3eb] transition-colors">
+              <td class="px-5 py-3.5 text-[#84796a] font-mono-code text-xs">${String(idx + 1).padStart(2, "0")}</td>
+              <td class="px-5 py-3.5 font-mono-code font-semibold text-[#1e4d3b]">${escapeHtml(m.username)}</td>
+              <td class="px-5 py-3.5 font-medium text-[#221f1a]">${escapeHtml(m.name)}</td>
+              <td class="px-5 py-3.5 font-mono-code text-[#4f473c]">
+                <div class="flex items-center gap-2">
+                  <span>${escapeHtml(pwDisplay)}</span>
+                  <button type="button" data-action="toggle-row-pw" data-id="${escapeHtml(m.id)}"
+                    class="text-[11px] font-sans font-medium text-[#1e4d3b] underline underline-offset-2 hover:text-[#15382b]">
+                    ${isPwVisible ? "隱藏" : "顯示"}
+                  </button>
+                </div>
+              </td>
+              <td class="px-5 py-3.5 font-mono-code text-[#4f473c]">${escapeHtml(m.phone)}</td>
+              <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-2">
+                  <button type="button" data-action="edit" data-id="${escapeHtml(m.id)}"
+                    class="rounded-md border border-[#1e4d3b]/40 bg-[#eef4f1] hover:bg-[#1e4d3b] text-[#1e4d3b] hover:text-white font-semibold text-xs px-3 py-1.5 transition-colors">
+                    修改
+                  </button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(m.id)}"
+                    class="rounded-md border border-[#b54332]/35 bg-[#faebe8] hover:bg-[#b54332] text-[#943325] hover:text-white font-semibold text-xs px-3 py-1.5 transition-colors">
+                    刪除
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // ===========================================================
+    // 事件處理函式
+    // ===========================================================
+    function handleLogout() {
+      saveSession(null);
+      showProfilePassword = false;
+      adminSearchKeyword = "";
+      document.getElementById("admin-search-input").value = "";
+      adminVisiblePasswordIds.clear();
+      hideError("err-member-login");
+      hideError("err-admin-login");
+      hideError("err-member-edit");
+      showToast("已安全登出", "info");
+      render();
+    }
+
+    function openAdminEditModal(memberId) {
+      const members = getMembers();
+      const target = members.find((m) => m.id === memberId);
+      if (!target) return;
+      editingMemberId = memberId;
+      hideError("err-admin-edit");
+      document.getElementById("admin-edit-username").value = target.username;
+      document.getElementById("admin-edit-name").value = target.name;
+      document.getElementById("admin-edit-password").value = target.password;
+      document.getElementById("admin-edit-password").type = "password";
+      document.getElementById("admin-edit-phone").value = target.phone;
+      document.getElementById("modal-edit-member").classList.remove("hidden");
+    }
+
+    function closeAdminEditModal() {
+      editingMemberId = null;
+      document.getElementById("modal-edit-member").classList.add("hidden");
+    }
+
+    // ===========================================================
+    // 初始化事件監聽
+    // ===========================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("tab-member-login").addEventListener("click", () => {
+        authTab = "member-login";
+        hideError("err-member-login");
+        renderAuthTabs();
+      });
+      document.getElementById("tab-member-register").addEventListener("click", () => {
+        authTab = "member-register";
+        hideError("err-member-register");
+        renderAuthTabs();
+      });
+      document.getElementById("tab-admin-login").addEventListener("click", () => {
+        authTab = "admin-login";
+        hideError("err-admin-login");
+        renderAuthTabs();
+      });
+
+      document.querySelectorAll(".toggle-pw-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const inputId = btn.getAttribute("data-toggle-pw");
+          const input = document.getElementById(inputId);
+          if (!input) return;
+          input.type = input.type === "password" ? "text" : "password";
+        });
+      });
+
+      document.querySelectorAll("[data-fill-login]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const uname = btn.getAttribute("data-fill-login");
+          const target = getMembers().find((m) => m.username === uname);
+          document.getElementById("login-username").value = uname;
+          document.getElementById("login-password").value = target ? target.password : "3280_uynil";
+          hideError("err-member-login");
+        });
+      });
+
+      // 1. 一般會員註冊
+      document.getElementById("form-member-register").addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideError("err-member-register");
+
+        const username = document.getElementById("reg-username").value.trim();
+        const name = document.getElementById("reg-name").value.trim();
+        const password = document.getElementById("reg-password").value;
+        const phone = document.getElementById("reg-phone").value.trim();
+
+        if (!username || !name || !password || !phone) {
+          showError("err-member-register", "所有欄位皆為必填，請確認填寫完整。");
+          return;
+        }
+        if (username === DEFAULT_ADMIN_ID) {
+          showError("err-member-register", "此帳號為系統保留的管理者帳號，請改用其他帳號。");
+          return;
+        }
+
+        const members = getMembers();
+        const exists = members.some((m) => m.username === username);
+        if (exists) {
+          showError("err-member-register", `帳號「${username}」已被其他會員使用，請更換其他帳號。`);
+          return;
+        }
+
+        members.push({
+          id: generateId(),
+          username,
+          name,
+          password,
+          phone
+        });
+        saveMembers(members);
+
+        e.target.reset();
+        authTab = "member-login";
+        document.getElementById("login-username").value = username;
+        document.getElementById("login-password").value = "";
+        renderAuthTabs();
+        showToast(`註冊成功！歡迎 ${name}，請使用新帳號登入。`);
+      });
+
+      // 2. 一般會員登入
+      document.getElementById("form-member-login").addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideError("err-member-login");
+
+        const username = document.getElementById("login-username").value.trim();
+        const password = document.getElementById("login-password").value;
+
+        const found = getMembers().find((m) => m.username === username && m.password === password);
+        if (!found) {
+          showError("err-member-login", "會員帳號或密碼錯誤，請重新確認。");
+          return;
+        }
+
+        e.target.reset();
+        showProfilePassword = false;
+        saveSession({ role: "member", id: found.id });
+        showToast(`登入成功，歡迎回來 ${found.name}！`);
+        render();
+      });
+
+      document.getElementById("btn-toggle-profile-pw").addEventListener("click", () => {
+        showProfilePassword = !showProfilePassword;
+        const session = getSession();
+        if (session && session.role === "member") {
+          const me = getMembers().find((m) => m.id === session.id);
+          if (me) {
+            document.getElementById("profile-password").textContent = showProfilePassword
+              ? me.password
+              : "•".repeat(Math.max(me.password.length, 6));
+            document.getElementById("btn-toggle-profile-pw").textContent = showProfilePassword ? "隱藏" : "顯示";
+          }
+        }
+      });
+
+      // 3. 一般會員修改自己的資料
+      document.getElementById("form-member-edit").addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideError("err-member-edit");
+
+        const session = getSession();
+        if (!session || session.role !== "member") return;
+
+        const newUsername = document.getElementById("edit-self-username").value.trim();
+        const newName = document.getElementById("edit-self-name").value.trim();
+        const newPassword = document.getElementById("edit-self-password").value;
+        const newPhone = document.getElementById("edit-self-phone").value.trim();
+
+        if (!newUsername || !newName || !newPassword || !newPhone) {
+          showError("err-member-edit", "所有欄位皆為必填，請勿留白。");
+          return;
+        }
+
+        if (newUsername === DEFAULT_ADMIN_ID) {
+          showError("err-member-edit", "此帳號為系統保留的管理者帳號，無法修改為此帳號。");
+          return;
+        }
+
+        const members = getMembers();
+        const duplicate = members.some((m) => m.id !== session.id && m.username === newUsername);
+        if (duplicate) {
+          showError("err-member-edit", `修改失敗：帳號「${newUsername}」已經被其他會員使用，請使用其他帳號。`);
+          return;
+        }
+
+        const idx = members.findIndex((m) => m.id === session.id);
+        if (idx === -1) return;
+
+        members[idx] = {
+          ...members[idx],
+          username: newUsername,
+          name: newName,
+          password: newPassword,
+          phone: newPhone
+        };
+        saveMembers(members);
+        showToast("個人資料已成功更新！");
+        render();
+      });
+
+      // 4. 一般會員刪除自己的帳號
+      document.getElementById("btn-delete-self").addEventListener("click", () => {
+        const session = getSession();
+        if (!session || session.role !== "member") return;
+        const me = getMembers().find((m) => m.id === session.id);
+        if (!me) return;
+
+        openConfirmModal(
+          "確認刪除帳號？",
+          `您確定要永久刪除自己的帳號「${me.username}（${me.name}）」嗎？刪除後將立即登出且無法復原。`,
+          "確定刪除我的帳號",
+          () => {
+            const members = getMembers().filter((m) => m.id !== session.id);
+            saveMembers(members);
+            saveSession(null);
+            showProfilePassword = false;
+            showToast("帳號已刪除並完成登出。", "info");
+            render();
+          }
+        );
+      });
+
+      // 5. 管理者登入
+      document.getElementById("form-admin-login").addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideError("err-admin-login");
+
+        const account = document.getElementById("admin-username").value.trim();
+        const password = document.getElementById("admin-password").value;
+
+        if (account !== DEFAULT_ADMIN_ID || password !== DEFAULT_ADMIN_ID) {
+          showError("err-admin-login", "管理者帳號或密碼錯誤，請重新確認。");
+          return;
+        }
+
+        e.target.reset();
+        saveSession({ role: "admin" });
+        showToast("管理者登入成功！");
+        render();
+      });
+
+      // 8. 管理者關鍵字查詢（不搜尋密碼）
+      document.getElementById("admin-search-input").addEventListener("input", (e) => {
+        adminSearchKeyword = e.target.value;
+        renderAdminView();
+      });
+      document.getElementById("btn-clear-search").addEventListener("click", () => {
+        adminSearchKeyword = "";
+        document.getElementById("admin-search-input").value = "";
+        renderAdminView();
+      });
+
+      // 管理者表格操作委派
+      document.getElementById("admin-members-tbody").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const memberId = btn.getAttribute("data-id");
+
+        if (action === "toggle-row-pw") {
+          if (adminVisiblePasswordIds.has(memberId)) {
+            adminVisiblePasswordIds.delete(memberId);
+          } else {
+            adminVisiblePasswordIds.add(memberId);
+          }
+          renderAdminView();
+          return;
+        }
+
+        if (action === "edit") {
+          openAdminEditModal(memberId);
+          return;
+        }
+
+        if (action === "delete") {
+          const target = getMembers().find((m) => m.id === memberId);
+          if (!target) return;
+          openConfirmModal(
+            "確認刪除此會員？",
+            `確定要刪除一般會員「${target.name}（帳號：${target.username}）」嗎？此操作無法復原。`,
+            "確定刪除",
+            () => {
+              const members = getMembers().filter((m) => m.id !== memberId);
+              saveMembers(members);
+              adminVisiblePasswordIds.delete(memberId);
+              showToast(`已刪除會員「${target.name}」`);
+              renderAdminView();
+            }
+          );
+        }
+      });
+
+      // 6. 管理者修改一般會員資料
+      document.getElementById("form-admin-edit").addEventListener("submit", (e) => {
+        e.preventDefault();
+        hideError("err-admin-edit");
+        if (!editingMemberId) return;
+
+        const newUsername = document.getElementById("admin-edit-username").value.trim();
+        const newName = document.getElementById("admin-edit-name").value.trim();
+        const newPassword = document.getElementById("admin-edit-password").value;
+        const newPhone = document.getElementById("admin-edit-phone").value.trim();
+
+        if (!newUsername || !newName || !newPassword || !newPhone) {
+          showError("err-admin-edit", "所有欄位皆為必填，請勿留白。");
+          return;
+        }
+
+        if (newUsername === DEFAULT_ADMIN_ID) {
+          showError("err-admin-edit", "會員帳號不可與管理者帳號重複。");
+          return;
+        }
+
+        const members = getMembers();
+        const duplicate = members.some((m) => m.id !== editingMemberId && m.username === newUsername);
+        if (duplicate) {
+          showError("err-admin-edit", `帳號「${newUsername}」已被其他會員使用，無法重複。`);
+          return;
+        }
+
+        const idx = members.findIndex((m) => m.id === editingMemberId);
+        if (idx === -1) return;
+
+        members[idx] = {
+          ...members[idx],
+          username: newUsername,
+          name: newName,
+          password: newPassword,
+          phone: newPhone
+        };
+        saveMembers(members);
+        closeAdminEditModal();
+        showToast(`已更新會員「${newName}」的資料`);
+        renderAdminView();
+      });
+
+      document.getElementById("btn-close-edit-modal").addEventListener("click", closeAdminEditModal);
+      document.getElementById("btn-cancel-edit-modal").addEventListener("click", closeAdminEditModal);
+
+      document.getElementById("btn-confirm-cancel").addEventListener("click", closeConfirmModal);
+      document.getElementById("btn-confirm-ok").addEventListener("click", () => {
+        const fn = confirmCallback;
+        closeConfirmModal();
+        if (typeof fn === "function") fn();
+      });
+
+      document.getElementById("btn-reset-defaults").addEventListener("click", () => {
+        openConfirmModal(
+          "還原預設會員資料？",
+          "這將清除目前所有自訂修改，並還原為系統預設的 2 筆會員（linyu_0823 與 yijun_0823）。確定要執行嗎？",
+          "確定還原",
+          () => {
+            saveMembers(DEFAULT_MEMBERS.map((m) => ({ ...m })));
+            adminVisiblePasswordIds.clear();
+            adminSearchKeyword = "";
+            document.getElementById("admin-search-input").value = "";
+            showToast("已還原為系統預設的 2 筆會員資料", "info");
+            renderAdminView();
+          }
+        );
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>
